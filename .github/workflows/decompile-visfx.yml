@@ -1,0 +1,57 @@
+name: Decompile VISFX Titles
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'input/VISFX Titles.dll'
+
+permissions:
+  contents: read
+
+jobs:
+  decompile:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check input
+        shell: pwsh
+        run: |
+          $dll = "input/VISFX Titles.dll"
+          if (!(Test-Path -LiteralPath $dll)) {
+            throw "Missing input/VISFX Titles.dll. Add the assembly to input/ and rerun."
+          }
+
+      - name: Install ILSpy command line
+        shell: pwsh
+        run: dotnet tool install ilspycmd --tool-path "$env:RUNNER_TEMP/tools"
+
+      - name: Decompile assembly
+        shell: pwsh
+        run: |
+          $out = "output/decompiled"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          & "$env:RUNNER_TEMP/tools/ilspycmd.exe" -p -o $out "input/VISFX Titles.dll"
+          if ($LASTEXITCODE -ne 0) { throw "ILSpy failed with exit code $LASTEXITCODE" }
+
+      - name: Collect binary inventory
+        shell: pwsh
+        run: |
+          Get-FileHash -Algorithm SHA256 "input/VISFX Titles.dll" |
+            Format-List | Out-File "output/SHA256.txt"
+          Get-Item "input/VISFX Titles.dll" |
+            Select-Object Name,Length,LastWriteTime |
+            Format-List | Out-File "output/binary-info.txt"
+          Get-ChildItem -Recurse "output/decompiled" -File |
+            Select-Object FullName,Length |
+            Export-Csv -NoTypeInformation "output/decompiled-files.csv"
+
+      - name: Upload decompilation
+        uses: actions/upload-artifact@v4
+        with:
+          name: VISFX-Titles-decompiled
+          path: output/
+          if-no-files-found: error
+          retention-days: 14
