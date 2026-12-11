@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'input/VISFX Titles.dll'
+      - 'VISFX Titles.dll'
 
 permissions:
   contents: read
@@ -19,9 +19,9 @@ jobs:
       - name: Check input
         shell: pwsh
         run: |
-          $dll = "input/VISFX Titles.dll"
+          $dll = "VISFX Titles.dll"
           if (!(Test-Path -LiteralPath $dll)) {
-            throw "Missing input/VISFX Titles.dll. Add the assembly to input/ and rerun."
+            throw "Missing VISFX Titles.dll in repository root."
           }
 
       - name: Install ILSpy command line
@@ -33,15 +33,15 @@ jobs:
         run: |
           $out = "output/decompiled"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
-          & "$env:RUNNER_TEMP/tools/ilspycmd.exe" -p -o $out "input/VISFX Titles.dll"
+          & "$env:RUNNER_TEMP/tools/ilspycmd.exe" -p -o $out "VISFX Titles.dll"
           if ($LASTEXITCODE -ne 0) { throw "ILSpy failed with exit code $LASTEXITCODE" }
 
       - name: Collect binary inventory
         shell: pwsh
         run: |
-          Get-FileHash -Algorithm SHA256 "input/VISFX Titles.dll" |
+          Get-FileHash -Algorithm SHA256 "VISFX Titles.dll" |
             Format-List | Out-File "output/SHA256.txt"
-          Get-Item "input/VISFX Titles.dll" |
+          Get-Item "VISFX Titles.dll" |
             Select-Object Name,Length,LastWriteTime |
             Format-List | Out-File "output/binary-info.txt"
           Get-ChildItem -Recurse "output/decompiled" -File |
