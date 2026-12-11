@@ -24,14 +24,27 @@ jobs:
 
       - name: Install ILSpy command line
         shell: pwsh
-        run: dotnet tool install ilspycmd --tool-path "$env:RUNNER_TEMP/tools"
+        run: |
+          $toolDir = Join-Path $env:RUNNER_TEMP "tools"
+          New-Item -ItemType Directory -Force -Path $toolDir | Out-Null
+          dotnet tool install ilspycmd --tool-path $toolDir
+          if ($LASTEXITCODE -ne 0) { throw "ILSpy installation failed." }
+          Write-Host "Installed tool files:"
+          Get-ChildItem -LiteralPath $toolDir | Format-Table Name,FullName
 
       - name: Decompile assembly
         shell: pwsh
         run: |
+          $toolDir = Join-Path $env:RUNNER_TEMP "tools"
+          $tool = Get-ChildItem -LiteralPath $toolDir -File |
+            Where-Object { $_.Name -like "ilspycmd*" } |
+            Select-Object -First 1
+          if (!$tool) { throw "Cannot find the installed ilspycmd launcher in $toolDir" }
+
           $out = "output/decompiled"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
-          & "$env:RUNNER_TEMP/tools/ilspycmd.exe" -p -o $out "VISFX Titles.dll"
+          Write-Host "Launching $($tool.FullName)"
+          & $tool.FullName -p -o $out "VISFX Titles.dll"
           if ($LASTEXITCODE -ne 0) { throw "ILSpy failed with exit code $LASTEXITCODE" }
 
       - name: Collect binary inventory
