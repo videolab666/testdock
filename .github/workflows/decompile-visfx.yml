@@ -3,8 +3,6 @@ name: Decompile VISFX Titles
 on:
   workflow_dispatch:
   push:
-    paths:
-      - 'VISFX Titles.dll'
 
 permissions:
   contents: read
